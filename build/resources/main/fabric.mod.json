@@ -1,0 +1,23 @@
+{
+	"schemaVersion": 1,
+	"id": "dontlocateme",
+	"version": "26.2",
+	"name": "Don't Locate Me!",
+	"description": "Lets players hide themselves from the vanilla player locator bar.",
+	"authors": [
+		"DUzzL"
+	],
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"dev.duzzl.dontlocateme.DontLocateMe"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
