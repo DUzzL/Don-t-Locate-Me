@@ -1,6 +1,6 @@
 # Don't Locate Me!
 
-Don't Locate Me! is a server-side Fabric mod for Minecraft 26.2. It lets players hide themselves from the player locator bar.
+Don't Locate Me! is a server-side Fabric mod for Minecraft 26.4. It lets players hide themselves from the player locator bar.
 
 ## Commands
 

@@ -161,8 +161,7 @@ public final class LocatorVisibilityService {
 		return known.map(id -> new ResolvedPlayer(id.id(), id.name()));
 	}
 
-	public static CompletableFuture<Suggestions> suggestTargets(CommandSourceStack source, SuggestionsBuilder builder) {
-		MinecraftServer server = source.getServer();
+	public static CompletableFuture<Suggestions> suggestTargets(MinecraftServer server, SuggestionsBuilder builder) {
 		Set<String> names = new TreeSet<>();
 
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {

@@ -2,7 +2,6 @@ package dev.duzzl.dontlocateme.command;
 
 import java.util.Optional;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -12,6 +11,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionCheck;
@@ -57,8 +58,9 @@ public final class DontLocateCommand {
 	) {
 		return Commands.literal(name)
 			.executes(self)
-			.then(Commands.argument(TARGET_ARGUMENT, StringArgumentType.word())
-				.suggests((context, builder) -> LocatorVisibilityService.suggestTargets(context.getSource(), builder))
+			.then(Commands.argument(TARGET_ARGUMENT, StringArgument.word())
+				.suggests(SuggestionProviders.serverOnly(
+					(server, context, builder) -> LocatorVisibilityService.suggestTargets(server, builder)))
 				.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 				.executes(admin));
 	}
@@ -148,7 +150,7 @@ public final class DontLocateCommand {
 			return 0;
 		}
 
-		String input = StringArgumentType.getString(context, TARGET_ARGUMENT);
+		String input = StringArgument.getString(context, TARGET_ARGUMENT);
 		Optional<ResolvedPlayer> target = LocatorVisibilityService.resolveTarget(source.getServer(), input);
 		if (target.isEmpty()) {
 			source.sendFailure(UNKNOWN_PLAYER);

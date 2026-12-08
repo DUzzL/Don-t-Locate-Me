@@ -4,7 +4,7 @@
 
 ## 1. Overview
 
-**Don't Locate Me!** is a server-side Fabric mod for **Minecraft Java Edition 26.2** (mod id `dontlocateme`, version `26.2`, author `DUzzL`, license MIT). It lets players hide themselves from the vanilla **player locator bar**, and lets operators do the same for any other player — online or offline, by name or UUID.
+**Don't Locate Me!** is a server-side Fabric mod for **Minecraft Java Edition 26.4** (mod id `dontlocateme`, version `26.4`, author `DUzzL`, license MIT). It lets players hide themselves from the vanilla **player locator bar**, and lets operators do the same for any other player — online or offline, by name or UUID.
 
 **What it changes (exactly):** for each hidden player, exactly one thing — the **base value** of the vanilla `WAYPOINT_TRANSMIT_RANGE` attribute is set to `0`. Everything else the mod touches (permissions, gamerules, ops/whitelist, other players, other attributes) is only ever **read**, never modified.
 
@@ -23,10 +23,10 @@
 
 ## 2. Project snapshot
 
-- Minecraft **26.2** — **unobfuscated**: no Yarn, no `mappings` declaration, plain `net.minecraft.*` names everywhere.
-- Fabric Loader **0.19.3**, Fabric Loom **1.17-SNAPSHOT** (resolves to 1.17.17), Fabric API **0.156.0+26.2**.
+- Minecraft **26.4** — **unobfuscated**: no Yarn, no `mappings` declaration, plain `net.minecraft.*` names everywhere.
+- Fabric Loader **0.20.1**, Fabric Loom **1.19.7**, Fabric API **0.169.2+26.4**.
 - Java toolchain **25** (`--release 25` on all `JavaCompile` tasks; source/target compatibility 25).
-- Package: `dev.duzzl.dontlocateme`. Output JAR: `build/libs/dont-locate-me-26.2.jar`.
+- Package: `dev.duzzl.dontlocateme`. Output JAR: `build/libs/dont-locate-me-26.4.jar`.
 
 ### File structure
 
@@ -48,11 +48,11 @@ src/main/resources/
 
 ### `fabric.mod.json` (exact)
 
-- `id`: `dontlocateme` — `version`: `${version}` (expanded to `26.2` by `processResources`) — `name`: `Don't Locate Me!`
+- `id`: `dontlocateme` — `version`: `${version}` (expanded to `26.4` by `processResources`) — `name`: `Don't Locate Me!`
 - `description`: `Lets players hide themselves from the vanilla player locator bar.`
 - `authors`: `DUzzL` — `license`: `MIT` — `environment`: `"*"` (universal).
 - `entrypoints`: only `main` → `dev.duzzl.dontlocateme.DontLocateMe`. **No client entrypoint.**
-- `depends`: `fabricloader >= 0.19.3`, `minecraft ~26.2`, `java >= 25`, `fabric-api *`.
+- `depends`: `fabricloader >= 0.20.1`, `minecraft ~26.4`, `java >= 25`, `fabric-api *`.
 
 ---
 
@@ -96,7 +96,7 @@ dontlocate
 
 - The root `dontlocate` has **no permission predicate** (a root predicate would replace the mod's custom error with a generic unknown-command response).
 - The `<player>` argument node is gated by `requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))` — a vanilla operator (level 2+) check. It is invisible to non-operators, always works for operators regardless of permission plugins, and works from the server console.
-- The `<player>` argument type is **`com.mojang.brigadier.arguments.StringArgumentType.word()`** — a built-in, registry-serialized type that every client already knows. It parses a single non-whitespace token. Tab-completion is attached with `.suggests(...)` delegating to `LocatorVisibilityService.suggestTargets`.
+- The `<player>` argument type is **`net.minecraft.commands.arguments.StringArgument.word()`** (26.4+: `Commands.argument` only accepts vanilla `SerializableArgument` types; Brigadier's own `StringArgumentType` throws "Invalid argument type") — a built-in, registry-serialized type that every client already knows. It parses a single non-whitespace token. Tab-completion is attached with `.suggests(SuggestionProviders.serverOnly(...))` (26.4+: plain Brigadier `SuggestionProvider` lambdas are rejected with "Invalid suggestion type") delegating to `LocatorVisibilityService.suggestTargets`.
 - No aliases, no toggle command.
 
 ### 4.2 Self variants (`/dontlocate show|hide|status`) — exact order
@@ -122,7 +122,7 @@ Returns `1` on success.
 ### 4.3 Target variants (`/dontlocate show|hide|status <player>`) — exact order
 
 1. **Gamerule check** first — same red error, return `0`, no state change.
-2. Read the raw token via `StringArgumentType.getString(context, "player")`.
+2. Read the raw token via `StringArgument.getString(context, "player")`.
 3. **Resolve** via `resolveTarget(server, input)`. If unresolved → red `Could not find a known player with that name or UUID.`, return `0`.
 4. Compute the **display name** (`displayName`): the best known name, or the UUID string if the name is unknown/blank.
 5. **Execute** the operation against the resolved UUID (passing the resolved name as the "cached name"):
@@ -375,7 +375,7 @@ Behavior per event:
 
 `resolved.name()` if non-null and non-blank, otherwise the UUID string.
 
-### `suggestTargets(source, builder)` — tab completion
+### `suggestTargets(server, builder)` — tab completion
 
 A `TreeSet` (natural order, deduplicated) containing:
 1. every online player's name,
@@ -482,9 +482,9 @@ Each name is offered with `builder.suggest(name)`. Only reachable by operators (
 
 ## 13. Known gotchas / root causes already fixed
 
-1. **Custom `ArgumentType` breaks operator joins (critical).** `PlayerTargetArgument` — a custom, unregistered `ArgumentType` — was removed. When the server serializes the command tree (`ClientboundCommandsPacket` → `ArgumentTypeInfos.byClass`), every node visible to a player must have a registered type. Because the `<player>` node was operator-gated, it only appeared in OPs' trees, so **only OPs were kicked with "Invalid player data" on join** (stack trace: `Commands.sendCommands` → `PlayerList.sendPlayerPermissionLevel` → `placeNewPlayer`). Deoping allowed the join; re-opping kicked again. **Fix:** built-in `StringArgumentType.word()` + `.suggests(...)`. Never reintroduce a custom argument type — it also requires the client to have the mod.
+1. **Custom `ArgumentType` breaks operator joins (critical).** `PlayerTargetArgument` — a custom, unregistered `ArgumentType` — was removed. When the server serializes the command tree (`ClientboundCommandsPacket` → `ArgumentTypeInfos.byClass`), every node visible to a player must have a registered type. Because the `<player>` node was operator-gated, it only appeared in OPs' trees, so **only OPs were kicked with "Invalid player data" on join** (stack trace: `Commands.sendCommands` → `PlayerList.sendPlayerPermissionLevel` → `placeNewPlayer`). Deoping allowed the join; re-opping kicked again. **Fix:** built-in `StringArgument.word()` + `.suggests(...)`. Never reintroduce a custom argument type — it also requires the client to have the mod.
 2. **`AFTER_RESPAWN` argument order.** The callback is `afterRespawn(OLD player, NEW player, boolean alive)`. Applying to the old (discarded) entity silently breaks re-application; always use the second argument (the new player).
-3. **`GameProfile.name()` vs `getName()`.** In 26.2 the accessor is `name()`; `getName()` does not compile.
+3. **`GameProfile.name()` vs `getName()`.** In 26.4 the accessor is `name()`; `getName()` does not compile.
 4. **Fabric events do not catch exceptions.** Any listener throw propagates into vanilla login/respawn code and can kick players. All listeners must be error-contained (`safeApplyPreference`).
 5. **`ServerPlayer.level()` already returns `ServerLevel`** — no cast needed in `serverOf`.
 
@@ -496,7 +496,7 @@ Each name is offered with `builder.suggest(name)`. Only reachable by operators (
 `ModInitializer`. Constants `MOD_ID = "dontlocateme"` and `LOGGER`. `onInitialize()` registers the command callback and the three lifecycle events (all funneled through `safeApplyPreference`), then logs one line.
 
 ### `command/DontLocateCommand.java`
-Static utility (private constructor). Builds the `dontlocate` tree; `selfAndAdminNode(name, selfCmd, adminCmd)` adds each subcommand with a self executor and an operator-gated `<player>` node (`StringArgumentType.word()` + `.suggests(...)` + `requires(hasPermission(Require(COMMANDS_GAMEMASTER)))`). `runSelf` / `runTarget` implement the exact check order and message selection, driven by the `Operation` enum (`SHOW`/`HIDE`/`STATUS`). `sentence(...)` builds gray+colored-word messages. All messages are `static final Component`s.
+Static utility (private constructor). Builds the `dontlocate` tree; `selfAndAdminNode(name, selfCmd, adminCmd)` adds each subcommand with a self executor and an operator-gated `<player>` node (`StringArgument.word()` + `.suggests(...)` + `requires(hasPermission(Require(COMMANDS_GAMEMASTER)))`). `runSelf` / `runTarget` implement the exact check order and message selection, driven by the `Operation` enum (`SHOW`/`HIDE`/`STATUS`). `sentence(...)` builds gray+colored-word messages. All messages are `static final Component`s.
 
 ### `permission/ModPermissions.java`
 `USE = PermissionNode.of(Identifier.fromNamespaceAndPath("dontlocateme", "use"))`. `canUseSelfCommands(source)`: operator bypass, else `source.checkPermission(USE, true)`.
@@ -522,7 +522,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 
 Verify:
 1. Build succeeds on Java 25 with no errors or warnings.
-2. `build/libs/dont-locate-me-26.2.jar` exists and contains `fabric.mod.json` (version expanded to `26.2`), all `dev/duzzl/dontlocateme/**` classes, and `LICENSE_dont-locate-me`.
+2. `build/libs/dont-locate-me-26.4.jar` exists and contains `fabric.mod.json` (version expanded to `26.4`), all `dev/duzzl/dontlocateme/**` classes, and `LICENSE_dont-locate-me`.
 3. No `mappings`/Yarn anywhere; no `net.minecraft.client.*` or Fabric client API imports; no custom `ArgumentType`; no XaprosMP/example identifiers.
 4. `fabric.mod.json` matches §2 exactly.
 5. On a live server: non-OP joins, OP joins, `/dontlocate` works for both, offline show/hide works, and operators are never kicked.
